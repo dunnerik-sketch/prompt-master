@@ -8,6 +8,8 @@ const PromptMasterButton: ClientModule<Props, State> = (props, surface) => {
   const { Box, Text } = surface.elements
   if (surface.state === undefined) {
     surface.setState({ isHover: false })
+    // Tell the hooks module this button really is on screen.
+    surface.post({ kind: 'shown' })
     surface.onPointer(ev => {
       if (ev.type === 'enter') surface.setState({ isHover: true })
       if (ev.type === 'leave') surface.setState({ isHover: false })

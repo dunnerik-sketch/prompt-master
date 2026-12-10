@@ -3,6 +3,7 @@
 Turns a rough prompt into a clear, well-structured one before you send it.
 
 - **Button:** type a rough idea in the message box and click **✦ Prompt Master** (in the bar above the message box in the desktop app, or to the right of the prompt in the terminal's fullscreen layout).
+- **Right-click (desktop app):** right-click in the chat and choose **✦ Improve my prompt**, or select text and choose **✦ Turn selection into a prompt**.
 - **Command:** `/prompt-master <rough idea>` works everywhere, including the mobile app.
 
 **There is nothing to remember.** Prompt Master decides how much to ask from how clear your idea is. If you want something different, just say it in your idea:

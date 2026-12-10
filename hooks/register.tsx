@@ -167,6 +167,13 @@ export function parseArgs(args: string): { mode: Mode; rough: string } {
 }
 
 let isBusy = false
+// Which surface draws which button, so the gutter button and the band button
+// never both show, and /prompt-master --debug can say what the app draws.
+let isGutterShown = false
+const seen = new Map<string, number>()
+function note(what: string): void {
+  seen.set(what, (seen.get(what) ?? 0) + 1)
+}
 let isVisual = true
 
 async function start($: EngineInterface, rough: string, mode: Mode = 'standard'): Promise<boolean> {
@@ -187,6 +194,15 @@ async function start($: EngineInterface, rough: string, mode: Mode = 'standard')
     })
   })
   return true
+}
+
+async function improveDraft($: EngineInterface): Promise<void> {
+  const { text } = await $.prompt.read()
+  if (text.trim() === '') {
+    $.ui.toast('Type a rough idea in the message box first, or use /prompt-master <your idea>.')
+    return
+  }
+  await start($, text)
 }
 
 export const register: Register = (on, options) => {
@@ -233,6 +249,13 @@ export const register: Register = (on, options) => {
 
   // The slash command: works on every surface, phone included.
   on('command.run', { command: 'prompt-master' }, async ($, e) => {
+    if (/^\s*--debug\s*$/.test(e.args)) {
+      const lines = [...seen.entries()].map(([what, count]) => `${what} ×${count}`)
+      return {
+        text: `Prompt Master check: ${lines.length === 0 ? 'the app has asked for no button yet' : lines.join(' · ')}${isGutterShown ? ' · gutter button shown' : ''}`,
+        isTextDisplayOnly: true,
+      }
+    }
     const { mode, rough: typed } = parseArgs(e.args)
     const rough = typed.trim() !== '' ? typed : (await $.prompt.read()).text
     const isStarted = await start($, rough, mode)
@@ -328,43 +351,63 @@ export const register: Register = (on, options) => {
     )
   })
 
-  // Terminal: a button in the room to the right of the prompt.
+  // Terminal and desktop: a button in the room to the right of the prompt.
   on('ui.render', { component: 'BesidePrompt' }, ($, e, next) => {
-    if (e.surface !== 'terminal') return next(e)
-    if (e.props.maxColumns < LABEL_COLUMNS) return next(e)
+    if (e.surface !== 'terminal' && e.surface !== 'desktop') return next(e)
+    if (e.props.maxColumns < LABEL_COLUMNS) {
+      note(`beside:${e.surface}:too-narrow`)
+      return next(e)
+    }
+    note(`beside:${e.surface}:drawn`)
     const { Client } = $.ui.resolve(e)
     return <Client key="prompt-master" module="./button.tsx" props={{ isBusy }} />
   })
 
-  // Desktop app, VS Code and mobile: a button in the bar just above the prompt.
+  // Desktop, VS Code and mobile: a button in the bar just above the prompt,
+  // unless the button beside the prompt has already shown itself.
   on('ui.render', { component: 'AbovePrompt' }, ($, e, next) => {
     if (e.surface === 'terminal') return next(e)
     if (e.props.hasSurvey || e.props.isWorking) return next(e)
+    if (isGutterShown && e.surface === 'desktop') {
+      note(`above:${e.surface}:left-to-gutter`)
+      return next(e)
+    }
+    note(`above:${e.surface}:drawn`)
     const { Box, Button } = $.ui.resolve(e)
     return (
       <Box>
-        <Button
-          key="prompt-master"
-          label="✦ Prompt Master"
-          onPress={async () => {
-            const { text } = await $.prompt.read()
-            if (text.trim() === '') {
-              $.ui.toast('Type a rough prompt first, or use /prompt-master <your idea>.')
-              return
-            }
-            await start($, text)
-          }}
-        />
+        <Button key="prompt-master" label="✦ Prompt Master" onPress={() => improveDraft($)} />
+      </Box>
+    )
+  })
+
+  // Desktop: right-click anywhere in the chat.
+  on('ui.render', { component: 'ContextMenu' }, ($, e, next) => {
+    note('menu:desktop:drawn')
+    const { Box, Button, Text } = $.ui.resolve(e)
+    const selected = e.props.selection?.text?.trim()
+    return (
+      <Box flexDirection="column">
+        <Button key="prompt-master-draft" onPress={() => improveDraft($)}>
+          ✦ Improve my prompt <Text dimColor>What you typed in the message box</Text>
+        </Button>
+        {selected !== undefined && selected !== '' ? (
+          <Button key="prompt-master-selection" onPress={() => start($, selected)}>
+            ✦ Turn selection into a prompt <Text dimColor>Prompt Master</Text>
+          </Button>
+        ) : null}
       </Box>
     )
   })
 
   on('ui.message', async ($, e) => {
     const data = e.data as { kind?: string }
-    if (data?.kind === 'click') {
-      const { text } = await $.prompt.read()
-      await start($, text)
+    if (data?.kind === 'shown' && e.surface === 'desktop' && !isGutterShown) {
+      isGutterShown = true
+      note('beside:desktop:visible')
+      void $.ui.invalidate('ui.render')
     }
+    if (data?.kind === 'click') await improveDraft($)
     return { props: { isBusy } }
   })
 }
