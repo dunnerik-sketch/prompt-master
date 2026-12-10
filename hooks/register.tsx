@@ -364,15 +364,12 @@ export const register: Register = (on, options) => {
     return <Client key="prompt-master" module="./button.tsx" props={{ isBusy }} />
   })
 
-  // Desktop, VS Code and mobile: a button in the bar just above the prompt,
-  // unless the button beside the prompt has already shown itself.
+  // Desktop, VS Code and mobile: a button in the bar just above the prompt.
+  // It always shows: a report from the button beside the prompt is not proof
+  // that a person can see that one.
   on('ui.render', { component: 'AbovePrompt' }, ($, e, next) => {
     if (e.surface === 'terminal') return next(e)
     if (e.props.hasSurvey || e.props.isWorking) return next(e)
-    if (isGutterShown && e.surface === 'desktop') {
-      note(`above:${e.surface}:left-to-gutter`)
-      return next(e)
-    }
     note(`above:${e.surface}:drawn`)
     const { Box, Button } = $.ui.resolve(e)
     return (
@@ -405,8 +402,7 @@ export const register: Register = (on, options) => {
     const data = e.data as { kind?: string }
     if (data?.kind === 'shown' && e.surface === 'desktop' && !isGutterShown) {
       isGutterShown = true
-      note('beside:desktop:visible')
-      void $.ui.invalidate('ui.render')
+      note('beside:desktop:reported')
     }
     if (data?.kind === 'click') await improveDraft($)
     return { props: { isBusy } }

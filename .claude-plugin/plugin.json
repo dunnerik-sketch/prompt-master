@@ -1,6 +1,6 @@
 {
   "name": "prompt-master",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "description": "Turns a rough prompt into a well-structured one: asks what's missing, then rewrites it with a prompting framework before you send it.",
   "license": "MIT",
   "userConfig": {
