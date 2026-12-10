@@ -46,3 +46,7 @@ Answer `y` to add the marketplace, then pick a scope. From a shell: `claude plug
 In the Claude desktop app: click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `dunnerik-sketch/prompt-master`, then **Add plugin**.
 
 This repository is private: installing needs GitHub access to it and a git credential for github.com on your computer (`gh auth login`, then `gh auth setup-git`).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
