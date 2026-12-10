@@ -278,7 +278,8 @@ export const register: Register = (on, options) => {
     const note = filled.isFilled
       ? "The improved prompt is now in the person's message box, ready to review and send."
       : 'The message box could not be filled here; show the prompt in a code block so the person can copy it.'
-    return { result: { isFilled: filled.isFilled }, content: [{ type: 'text', text: note }] }
+    // A plugin's tool answers as a connector tool does: with text.
+    return { result: note }
   })
 
   on('prompt.submit', ($, e, next) => {
