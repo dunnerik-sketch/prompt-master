@@ -1,5 +1,13 @@
 {
-  "name": "prompt-master",
-  "owner": { "name": "dunnerik-sketch" },
-  "plugins": [{ "name": "prompt-master", "source": "./" }]
+  "name": "dunnerik-mods",
+  "owner": {
+    "name": "dunnerik-sketch"
+  },
+  "plugins": [
+    {
+      "name": "prompt-master",
+      "source": "./"
+    }
+  ],
+  "description": "Mods for Claude Code by dunnerik-sketch"
 }
